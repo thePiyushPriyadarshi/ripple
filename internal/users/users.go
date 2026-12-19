@@ -30,10 +30,10 @@ func New(db *pgxpool.Pool) *Handler {
 // Create a signs a user up and answer with a tokenk, show once.
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	var in struct {
+	var input struct {
 		Handle string `json:"handle"`
 	}
-	if err := httpx.Decode(w, r, &in); err != nil || !validHandle.MatchString(in.Handle) {
+	if err := httpx.Decode(w, r, &input); err != nil || !validHandle.MatchString(input.Handle) {
 		httpx.Error(w, http.StatusBadRequest, "handle must be 3 to 20 of a-z, 0-9 and _")
 		return
 	}
@@ -45,7 +45,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var id int64
 	err := h.db.QueryRow(r.Context(),
 		`INSERT into users (handle, token_hash) values ($1, $2) RETURNING id`,
-		in.Handle, hash[:]).Scan(&id)
+		input.Handle, hash[:]).Scan(&id)
 
 	var pgErr *pgconn.PgError
 
@@ -58,7 +58,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.JSON(w, http.StatusCreated, map[string]any{"id": id, "handle": in.Handle, "token": token})
+	httpx.JSON(w, http.StatusCreated, map[string]any{"id": id, "handle": input.Handle, "token": token})
 }
 
 type ctxKey struct{}
@@ -76,7 +76,7 @@ func (h *Handler) Auth(next http.HandlerFunc) http.HandlerFunc {
 		hash := sha256.Sum256([]byte(token))
 
 		var id int64
-		err := h.db.QueryRow(r.Context(), `SELECT id from users where token_hast = $1`, hash[:]).Scan(&id)
+		err := h.db.QueryRow(r.Context(), `SELECT id from users where token_hash = $1`, hash[:]).Scan(&id)
 
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpx.Error(w, http.StatusUnauthorized, "invalid token")

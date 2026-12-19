@@ -5,4 +5,14 @@
 POST {{base}}/users
 Content-Type: application/json
 
-{"handle" : "alice"}
+{"handle" : "piyush"}
+
+### Create a post
+POST {{base}}/posts
+Content-Type: application/json
+Authorization: Bearer eeTYpgyP-7HtSYll2ZFpQLrVF2FEqVKUzp7EgGowx80
+
+{"body" : "Who am I"}
+
+### Get Post by user
+GET {{base}}/users/piyush/posts
