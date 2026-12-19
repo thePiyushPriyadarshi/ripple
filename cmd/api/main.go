@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/postgres"
+	"github.com/thePiyushPriyadarshi/ripple/internal/users"
 )
 
 func main() {
@@ -52,6 +53,9 @@ func run() error {
 	}
 
 	mux := http.NewServeMux()
+
+	u := users.New(pool)
+	mux.HandleFunc("POST /users", u.Create)
 
 	srv := &http.Server{
 		Addr:              addr,
