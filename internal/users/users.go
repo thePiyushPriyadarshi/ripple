@@ -27,8 +27,7 @@ func New(db *pgxpool.Pool) *Handler {
 	return &Handler{db: db}
 }
 
-// Create a signs a user up and answer with a tokenk, show once.
-
+// Create a signs a user up and answer with a token, show once.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Handle string `json:"handle"`
@@ -64,7 +63,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 type ctxKey struct{}
 
 // Auth lets a request through only a valid bearer token
-
 func (h *Handler) Auth(next http.HandlerFunc) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -92,7 +90,6 @@ func (h *Handler) Auth(next http.HandlerFunc) http.HandlerFunc {
 }
 
 // ID returns the user ID from the context
-
 func ID(ctx context.Context) int64 {
 	id, _ := ctx.Value(ctxKey{}).(int64)
 	return id

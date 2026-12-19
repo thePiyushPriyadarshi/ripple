@@ -25,6 +25,7 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
+// Migrate applies any unapplied migrations to the database at the given URL.
 func Migrate(url string) error {
 	src, err := iofs.New(db.Migrations, "migrations")
 
@@ -44,7 +45,5 @@ func Migrate(url string) error {
 	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return err
 	}
-
 	return nil
-
 }

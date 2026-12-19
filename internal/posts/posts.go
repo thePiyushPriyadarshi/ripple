@@ -28,6 +28,7 @@ func New(db *pgxpool.Pool) *Handler {
 	}
 }
 
+// Create a post for the authenticated user, return the post with ID and created_at
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Body string `json:"body"`
@@ -55,7 +56,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// List returns one user' posts, newest first, 20 at most
+// Returns list of one user's posts, newest first, 20 at most
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	rows, _ := h.db.Query(r.Context(), `
 	select id, user_id, body, created_at from posts where user_id = (select id from users where handle = $1)
