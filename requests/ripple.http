@@ -1,18 +1,67 @@
 @base = http://localhost:8081
+@aliceHandle = alice
+@bobHandle = bob
 
-### Sign up
-# @name alice
+### 1. Sign up Alice
+# Creates a 3-20 character handle and returns a token that is shown only once.
+# Save createAlice.response.body.token automatically; expected response: 201 Created.
+# @name createAlice
 POST {{base}}/users
 Content-Type: application/json
 
-{"handle" : "piyush"}
+{
+  "handle": "{{aliceHandle}}"
+}
 
-### Create a post
-POST {{base}}/posts
+### 2. Sign up Bob
+# Bob needs a separate token to follow users and read his own feed.
+# Reusing this handle after it exists will return 409 Conflict.
+# @name createBob
+POST {{base}}/users
 Content-Type: application/json
-Authorization: Bearer eeTYpgyP-7HtSYll2ZFpQLrVF2FEqVKUzp7EgGowx80
 
-{"body" : "Who am I"}
+{
+  "handle": "{{bobHandle}}"
+}
 
-### Get Post by user
-GET {{base}}/users/piyush/posts
+### 3. Create Alice's post
+# The bearer token identifies the post owner. Body must contain 1-512 Unicode characters.
+# Expected response: 201 Created, with id, user_id, body, and created_at.
+# @name createAlicePost
+POST {{base}}/posts
+Authorization: Bearer {{createAlice.response.body.token}}
+Content-Type: application/json
+
+{
+  "body": "Hello from Alice!"
+}
+
+### 4. List Alice's posts
+# Returns at most 20 posts, newest first. This endpoint does not require authentication.
+# Expected response: 200 OK with a "posts" array.
+GET {{base}}/users/{{aliceHandle}}/posts
+
+### 5. Bob follows Alice
+# The authenticated Bob (from Bob's token) becomes Alice's follower.
+# Expected response: 204 No Content.
+POST {{base}}/users/{{aliceHandle}}/follow
+Authorization: Bearer {{createBob.response.body.token}}
+
+### 6. Read Bob's first feed page
+# limit is 1-100; omitting limit uses 20. Omit cursor for the newest posts.
+# Expected response: 200 OK with "posts" and "next_cursor".
+# @name bobFeedPage
+GET {{base}}/feed?limit=10
+Authorization: Bearer {{createBob.response.body.token}}
+
+### 7. Read the next feed page
+# Use the post ID returned as next_cursor to fetch older posts.
+# Once next_cursor is null, there are no more feed pages.
+GET {{base}}/feed?limit=10&cursor={{bobFeedPage.response.body.next_cursor}}
+Authorization: Bearer {{createBob.response.body.token}}
+
+### 8. Bob unfollows Alice
+# The authenticated Bob removes his follow relationship with Alice.
+# Expected response: 204 No Content, including when Bob was not following Alice.
+DELETE {{base}}/users/{{aliceHandle}}/follow
+Authorization: Bearer {{createBob.response.body.token}}

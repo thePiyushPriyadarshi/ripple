@@ -1,6 +1,7 @@
 package feed
 
 import (
+	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -16,6 +17,12 @@ type Post struct {
 	Handle    string    `json:"handle"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+// Page is one page of a feed. NextCursor is null on the last page
+type Page struct {
+	NextCursor *int64 `json:"next_cursor"`
+	Posts      []Post `json:"posts"`
 }
 
 type Handler struct {
@@ -39,16 +46,24 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	limit = min(limit, 100)
 
-	offset, _ := strconv.Atoi(q.Get("offset"))
+	cursor := int64(math.MaxInt64)
+	if s := q.Get("cursor"); s != "" {
+		id, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || id < 1 {
+			httpx.Error(w, http.StatusBadRequest, "cursor must be a post id")
+			return
+		}
+		cursor = id
+	}
 	rows, _ := h.db.Query(r.Context(),
 		`select p.id, u.handle, p.body, p.created_at 
 		from follows f 
 		join posts p on p.user_id = f.followee_id 
 		join users u on u.id = p.user_id 
-		where f.follower_id = $1 
+		where f.follower_id = $1 and p.id < $2
 		order by p.id desc 
-		limit $2 offset $3`,
-		users.ID(r.Context()), limit, offset)
+		limit $3`,
+		users.ID(r.Context()), cursor, limit+1)
 
 	posts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Post])
 
@@ -57,5 +72,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.JSON(w, http.StatusOK, map[string]any{"posts": posts})
+	page := Page{Posts: posts}
+	if len(posts) > limit {
+		page.Posts = posts[:limit]
+		page.NextCursor = &posts[limit-1].ID
+	}
+	httpx.JSON(w, http.StatusOK, page)
 }
