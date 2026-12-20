@@ -57,8 +57,8 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, _ := h.db.Query(r.Context(),
 		`select p.id, u.handle, p.body, p.created_at 
-		from follows f 
-		join posts p on p.user_id = f.followee_id 
+		from posts p 
+		join follows f on p.user_id = f.followee_id 
 		join users u on u.id = p.user_id 
 		where f.follower_id = $1 and p.id < $2
 		order by p.id desc 
