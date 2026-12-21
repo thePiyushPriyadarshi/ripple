@@ -52,7 +52,7 @@ Authorization: Bearer {{createBob.response.body.token}}
 # Expected response: 200 OK with "posts" and "next_cursor".
 # @name bobFeedPage
 GET {{base}}/feed?limit=10
-Authorization: Bearer {{createBob.response.body.token}}
+Authorization: Bearer seed-token-42
 
 ### 7. Read the next feed page
 # Use the post ID returned as next_cursor to fetch older posts.
