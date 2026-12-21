@@ -50,7 +50,7 @@ func New(t *testing.T) *pgxpool.Pool {
 
 	t.Cleanup(pool.Close)
 
-	if _, err := pool.Exec(ctx, `truncate users, posts, follows restart indentity`); err != nil {
+	if _, err := pool.Exec(ctx, `truncate users, posts, follows restart identity`); err != nil {
 		t.Fatalf("empty the tables: %v", err)
 	}
 
