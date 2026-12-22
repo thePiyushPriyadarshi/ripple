@@ -55,15 +55,31 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		}
 		cursor = id
 	}
+	// rows, _ := h.db.Query(r.Context(),
+	// 	`select p.id, u.handle, p.body, p.created_at 
+	// 	from posts p 
+	// 	join follows f on p.user_id = f.followee_id 
+	// 	join users u on u.id = p.user_id 
+	// 	where f.follower_id = $1 and p.id < $2
+	// 	order by p.id desc 
+	// 	limit $3`,
+	// 	users.ID(r.Context()), cursor, limit+1)
+
 	rows, _ := h.db.Query(r.Context(),
-		`select p.id, u.handle, p.body, p.created_at 
-		from posts p 
-		join follows f on p.user_id = f.followee_id 
-		join users u on u.id = p.user_id 
-		where f.follower_id = $1 and p.id < $2
-		order by p.id desc 
-		limit $3`,
-		users.ID(r.Context()), cursor, limit+1)
+	`select p.id, u.handle, p.body, p.created_at 
+	from follows f 
+	cross join lateral (
+		select id, user_id, body, created_at
+		from posts
+		where user_id = f.followee_id and id < $2
+		order by id desc
+		limit $3
+	) p
+	join users u on u.id = p.user_id 
+	where f.follower_id = $1
+	order by p.id desc 
+	limit $3`,
+	users.ID(r.Context()), cursor, limit+1)
 
 	posts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Post])
 
