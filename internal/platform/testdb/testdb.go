@@ -8,7 +8,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/postgres"
+	"github.com/thePiyushPriyadarshi/ripple/internal/redisx"
 )
 
 const (
@@ -56,4 +58,19 @@ func New(t *testing.T) *pgxpool.Pool {
 
 	return pool
 
+}
+
+func Redis(t *testing.T) *redis.Client {
+	t.Helper()
+	ctx := context.Background()
+	rdb, err := redisx.Connect(ctx, "redis://localhost:6379/1")
+	if err != nil {
+		t.Fatalf("connect to redis: %v", err)
+	}
+	t.Cleanup(func() { rdb.Close() })
+
+	if err := rdb.FlushDB(ctx).Err(); err != nil {
+		t.Fatalf("empty redis database 1: %v", err)
+	}
+	return rdb
 }

@@ -9,21 +9,25 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/thePiyushPriyadarshi/ripple/internal/feed"
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/testdb"
 	"github.com/thePiyushPriyadarshi/ripple/internal/posts"
+	"github.com/thePiyushPriyadarshi/ripple/internal/timeline"
 	"github.com/thePiyushPriyadarshi/ripple/internal/users"
 )
 
 type client struct {
 	t   *testing.T
 	url string
+	rdb *redis.Client
 }
 
 func newClient(t *testing.T) *client {
 
-	db := testdb.New(t)
-	u, p, f := users.New(db), posts.New(db), feed.New(db)
+	db, rdb := testdb.New(t), testdb.Redis(t)
+	tl := timeline.New(db, rdb)
+	u, p, f := users.New(db, tl), posts.New(db, tl), feed.New(db, tl)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /users", u.Create)
