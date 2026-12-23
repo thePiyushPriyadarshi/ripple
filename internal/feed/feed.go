@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/httpx"
+	"github.com/thePiyushPriyadarshi/ripple/internal/timeline"
 	"github.com/thePiyushPriyadarshi/ripple/internal/users"
 )
 
@@ -27,11 +28,13 @@ type Page struct {
 
 type Handler struct {
 	db *pgxpool.Pool
+	tl *timeline.Store
 }
 
-func New(db *pgxpool.Pool) *Handler {
+func New(db *pgxpool.Pool, tl *timeline.Store) *Handler {
 	return &Handler{
 		db: db,
+		tl: tl,
 	}
 }
 
@@ -55,31 +58,33 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		}
 		cursor = id
 	}
+
 	// rows, _ := h.db.Query(r.Context(),
-	// 	`select p.id, u.handle, p.body, p.created_at 
-	// 	from posts p 
-	// 	join follows f on p.user_id = f.followee_id 
-	// 	join users u on u.id = p.user_id 
-	// 	where f.follower_id = $1 and p.id < $2
-	// 	order by p.id desc 
-	// 	limit $3`,
+	// 	`select p.id, u.handle, p.body, p.created_at
+	// from follows f
+	// cross join lateral (
+	// 	select id, user_id, body, created_at
+	// 	from posts
+	// 	where user_id = f.followee_id and id < $2
+	// 	order by id desc
+	// 	limit $3
+	// ) p
+	// join users u on u.id = p.user_id
+	// where f.follower_id = $1
+	// order by p.id desc
+	// limit $3`,
 	// 	users.ID(r.Context()), cursor, limit+1)
 
+	ids, err := h.tl.Page(r.Context(), users.ID(r.Context()), cursor, limit+1)
+	if err != nil {
+		httpx.ServerError(w, r, err)
+	}
 	rows, _ := h.db.Query(r.Context(),
-	`select p.id, u.handle, p.body, p.created_at 
-	from follows f 
-	cross join lateral (
-		select id, user_id, body, created_at
-		from posts
-		where user_id = f.followee_id and id < $2
-		order by id desc
-		limit $3
-	) p
+		`select p.id, u.handle, p.body, p.created_at 
+	from posts p
 	join users u on u.id = p.user_id 
-	where f.follower_id = $1
-	order by p.id desc 
-	limit $3`,
-	users.ID(r.Context()), cursor, limit+1)
+	where p.id = any($1)
+	order by p.id desc `, ids)
 
 	posts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Post])
 

@@ -15,16 +15,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/httpx"
+	"github.com/thePiyushPriyadarshi/ripple/internal/timeline"
 )
 
 var validHandle = regexp.MustCompile(`^[a-z0-9_]{3,20}$`)
 
 type Handler struct {
 	db *pgxpool.Pool
+	tl *timeline.Store
 }
 
-func New(db *pgxpool.Pool) *Handler {
-	return &Handler{db: db}
+func New(db *pgxpool.Pool, tl *timeline.Store) *Handler {
+	return &Handler{db: db, tl: tl}
 }
 
 // Create a signs a user up and answer with a token, show once.

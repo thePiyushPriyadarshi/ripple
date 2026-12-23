@@ -29,7 +29,7 @@ Content-Type: application/json
 # Expected response: 201 Created, with id, user_id, body, and created_at.
 # @name createAlicePost
 POST {{base}}/posts
-Authorization: Bearer {{createAlice.response.body.token}}
+Authorization: Bearer seed-token-16726
 Content-Type: application/json
 
 {
@@ -52,7 +52,7 @@ Authorization: Bearer {{createBob.response.body.token}}
 # Expected response: 200 OK with "posts" and "next_cursor".
 # @name bobFeedPage
 GET {{base}}/feed?limit=10
-Authorization: Bearer seed-token-42
+Authorization: Bearer seed-token-2000
 
 ### 7. Read the next feed page
 # Use the post ID returned as next_cursor to fetch older posts.

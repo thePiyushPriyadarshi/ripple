@@ -9,9 +9,12 @@ export const options = {
     summaryTrendStats: ["med", "p(99)"],
 };
 
+// How many different users read during the test. Everybody else is offline.
+
+const readers = Number(__ENV.READERS || 100000)
 
 export default function () {
-    const id = 1 + Math.floor(Math.random() * 100000);
+    const id = 1 + Math.floor(Math.random() * readers);
     http.get(`${__ENV.BASE_URL}/feed`, {
         headers: {
             Authorization: `Bearer seed-token-${id}`

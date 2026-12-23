@@ -1,6 +1,7 @@
 package posts
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 	"unicode/utf8"
@@ -8,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/httpx"
+	"github.com/thePiyushPriyadarshi/ripple/internal/timeline"
 	"github.com/thePiyushPriyadarshi/ripple/internal/users"
 )
 
@@ -20,11 +22,12 @@ type Post struct {
 
 type Handler struct {
 	db *pgxpool.Pool
+	tl *timeline.Store
 }
 
-func New(db *pgxpool.Pool) *Handler {
+func New(db *pgxpool.Pool, tl *timeline.Store) *Handler {
 	return &Handler{
-		db: db,
+		db: db, tl: tl,
 	}
 }
 
@@ -50,6 +53,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpx.ServerError(w, r, err)
 		return
+	}
+	if err := h.tl.Push(r.Context(), post.UserID, post.ID); err != nil {
+		slog.ErrorContext(r.Context(), "fan-out failed", "post", post.ID, "error", err)
 	}
 
 	httpx.JSON(w, http.StatusCreated, post)
