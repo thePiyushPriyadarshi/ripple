@@ -26,7 +26,7 @@ type client struct {
 func newClient(t *testing.T) *client {
 
 	db, rdb := testdb.New(t), testdb.Redis(t)
-	tl := timeline.New(db, rdb)
+	tl := timeline.New(db, rdb, 2)
 	u, p, f := users.New(db, tl), posts.New(db, tl), feed.New(db, tl)
 
 	mux := http.NewServeMux()

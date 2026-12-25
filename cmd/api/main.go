@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -61,8 +62,12 @@ func run() error {
 		return fmt.Errorf("connect to  redis: %w", err)
 	}
 	defer rdb.Close()
+	big, err := strconv.Atoi(cmp.Or(os.Getenv("BIG_ACCOUNT"), "10000"))
+	if err != nil {
+		return fmt.Errorf("BIG_ACCOUNT : %w", err)
+	}
 
-	timeline := timeline.New(pool, rdb)
+	timeline := timeline.New(pool, rdb, big)
 
 	mux := http.NewServeMux()
 

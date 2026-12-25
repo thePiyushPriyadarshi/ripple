@@ -40,7 +40,12 @@ func (h *Handler) Follow(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_, err := h.db.Exec(r.Context(),
-		`insert into follows (follower_id, followee_id) values ($1, $2) on conflict do nothing`,
+		`with added as (
+		insert into follows (follower_id, followee_id) values ($1, $2) on conflict do nothing
+		returning followee_id
+		)
+		update users set followers_count = followers_count + 1
+		where id in (select followee_id from added)`,
 		ID(r.Context()), followee)
 
 	if err != nil {
@@ -64,7 +69,12 @@ func (h *Handler) UnFollow(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_, err := h.db.Exec(r.Context(),
-		`delete from follows where follower_id = $1 and followee_id = $2`,
+		`with removed as (
+		delete from follows where follower_id = $1 and followee_id = $2
+		returning followee_id
+		)
+		update users set followers_count = followers_count - 1
+		where id in (select followee_id from removed)`,
 		ID(r.Context()), followee)
 
 	if err != nil {

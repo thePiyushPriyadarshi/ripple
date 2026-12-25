@@ -27,7 +27,7 @@ seed:
 
 # run a k6 script from load/, in Docker make load S = feed
 load:
-	docker compose run --rm -e VUS -e READERS k6 run /load/$(S).js
+	docker compose run --rm -e VUS -e READERS -e AUTHORS k6 run /load/$(S).js
 
 # what Postgres does to build one user's feed: make explain U=42
 explain:
