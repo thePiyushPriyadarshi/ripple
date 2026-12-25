@@ -30,8 +30,9 @@ load:
 	docker compose run --rm -e VUS -e READERS -e AUTHORS k6 run /load/$(S).js
 
 # what Postgres does to build one user's feed: make explain U=42
+Q ?= feed
 explain:
-	@docker compose exec -T postgres psql -U ripple -v user=$(U) < db/explain/feed.sql \
+	@docker compose exec -T postgres psql -U ripple -v user=$(U) < db/explain/${Q}.sql \
 		| grep -E "Scan|Execution"
 
 # One Redis command, run in the container: make redis C="dbsize"

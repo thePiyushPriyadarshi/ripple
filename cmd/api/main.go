@@ -62,7 +62,7 @@ func run() error {
 		return fmt.Errorf("connect to  redis: %w", err)
 	}
 	defer rdb.Close()
-	big, err := strconv.Atoi(cmp.Or(os.Getenv("BIG_ACCOUNT"), "10000"))
+	big, err := strconv.Atoi(cmp.Or(os.Getenv("BIG_ACCOUNT"), "1000"))
 	if err != nil {
 		return fmt.Errorf("BIG_ACCOUNT : %w", err)
 	}

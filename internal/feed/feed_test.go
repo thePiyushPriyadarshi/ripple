@@ -1,6 +1,7 @@
 package feed_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -39,7 +40,7 @@ func newClient(t *testing.T) *client {
 
 	t.Cleanup(srv.Close)
 
-	return &client{t: t, url: srv.URL}
+	return &client{t: t, url: srv.URL, rdb: rdb}
 }
 
 func (c *client) call(method, path, token, body string, want int, out any) {
@@ -112,6 +113,37 @@ func TestFeedPaging(t *testing.T) {
 
 	if want := []int64{4, 3, 2, 1}; !slices.Equal(got, want) {
 		t.Fatalf("feed ids = %v, want %v", got, want)
+	}
+
+}
+
+func TestBigAccount(t *testing.T) {
+	c := newClient(t)
+	ctx := context.Background()
+	alice, bob, carol, dave := c.signUp("alice"), c.signUp("bob"), c.signUp("carol"), c.signUp("dave")
+	c.call("POST", "/users/alice/follow", bob, "", http.StatusNoContent, nil)
+	c.call("POST", "/users/alice/follow", carol, "", http.StatusNoContent, nil)
+	// Bob follows dave twice. That must count once, or dave would be big too.
+	c.call("POST", "/users/dave/follow", bob, "", http.StatusNoContent, nil)
+	c.call("POST", "/users/dave/follow", bob, "", http.StatusNoContent, nil)
+
+	// Bob reads once, so he has timeline for posts to land in.
+	c.call("GET", "/feed", bob, "", http.StatusOK, nil)
+	for _, token := range []string{dave, alice, dave, alice} {
+		c.call("POST", "/posts", token, `{"body": "hello"}`, http.StatusCreated, nil)
+	}
+
+	// Dave is small, so his posts were pushed. Alice is big, so hers we not.
+	got := c.rdb.ZRange(ctx, "timeline:2", 0, -1).Val()
+	if want := []string{"0", "1", "3"}; !slices.Equal(got, want) {
+		t.Fatalf("bob's timeline = %v, want %v", got, want)
+	}
+
+	// And still, alice's newest post is on top of bot's feed.
+	var page feed.Page
+	c.call("GET", "/feed?limit=1", bob, "", http.StatusOK, &page)
+	if len(page.Posts) != 1 || page.Posts[0].ID != 4 {
+		t.Fatalf("page = %+v, want post 4, pulled from a big account", page.Posts)
 	}
 
 }
