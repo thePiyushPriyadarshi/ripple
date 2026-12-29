@@ -33,7 +33,7 @@ Authorization: Bearer seed-token-16726
 Content-Type: application/json
 
 {
-  "body": "Hello from Alice!"
+  "body": "Redis is down"
 }
 
 ### 4. List Alice's posts

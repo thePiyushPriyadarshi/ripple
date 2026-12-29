@@ -1,13 +1,13 @@
 package posts
 
 import (
-	"log/slog"
 	"net/http"
 	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/thePiyushPriyadarshi/ripple/internal/jobs"
 	"github.com/thePiyushPriyadarshi/ripple/internal/platform/httpx"
 	"github.com/thePiyushPriyadarshi/ripple/internal/timeline"
 	"github.com/thePiyushPriyadarshi/ripple/internal/users"
@@ -22,12 +22,11 @@ type Post struct {
 
 type Handler struct {
 	db *pgxpool.Pool
-	tl *timeline.Store
 }
 
-func New(db *pgxpool.Pool, tl *timeline.Store) *Handler {
+func New(db *pgxpool.Pool) *Handler {
 	return &Handler{
-		db: db, tl: tl,
+		db: db,
 	}
 }
 
@@ -46,17 +45,30 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 	post := Post{UserID: users.ID(r.Context()), Body: input.Body}
 
-	err = h.db.QueryRow(r.Context(),
-		`INSERT INTO posts (user_id, body) values ($1, $2) RETURNING id, created_at`,
-		post.UserID, post.Body).Scan(&post.ID, &post.CreatedAt)
+	// err = h.db.QueryRow(r.Context(),
+	// 	`INSERT INTO posts (user_id, body) values ($1, $2) RETURNING id, created_at`,
+	// 	post.UserID, post.Body).Scan(&post.ID, &post.CreatedAt)
+
+	err = pgx.BeginFunc(r.Context(), h.db, func(tx pgx.Tx) error {
+		err := tx.QueryRow(r.Context(),
+			`insert into posts (user_id, body) values ($1, $2) returning id, created_at`,
+			post.UserID, post.Body).Scan(&post.ID, &post.CreatedAt)
+
+		if err != nil {
+			return err
+		}
+
+		args := timeline.FanOutArgs{Author: post.UserID, Post: post.ID}
+		return jobs.Enqueue(r.Context(), tx, timeline.FanOut, args)
+	})
 
 	if err != nil {
 		httpx.ServerError(w, r, err)
 		return
 	}
-	if err := h.tl.Push(r.Context(), post.UserID, post.ID); err != nil {
-		slog.ErrorContext(r.Context(), "fan-out failed", "post", post.ID, "error", err)
-	}
+	// if err := h.tl.Push(r.Context(), post.UserID, post.ID); err != nil {
+	// 	slog.ErrorContext(r.Context(), "fan-out failed", "post", post.ID, "error", err)
+	// }
 
 	httpx.JSON(w, http.StatusCreated, post)
 
