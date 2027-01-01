@@ -22,7 +22,7 @@ func main() {
 	flag.Parse()
 
 	if err := run(context.Background(), *users, *seed); err != nil {
-		fmt.Println(os.Stderr, "seed:", err)
+		fmt.Fprintln(os.Stderr, "seed:", err)
 		os.Exit(1)
 	}
 }

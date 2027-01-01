@@ -13,11 +13,19 @@ import (
 )
 
 // Connect opens a pool and check that the databse answers.
-func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.New(ctx, url)
+func Connect(ctx context.Context, url string, conns int) (*pgxpool.Pool, error) {
+	// pool, err := pgxpool.New(ctx, url)
+	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, err
 	}
+	cfg.MaxConns = max(cfg.MaxConns, int32(conns))
+
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
 		return nil, err
